@@ -51,7 +51,13 @@ Working now:
 - Unit tests (`tests/test_policy.py`, `tests/test_benchmark.py`,
   `tests/test_telemetry.py`).
 
-Next: AWS deployment, demo video + Devpost page.
+- AWS deployment pack (`deploy/AWS_DEPLOYMENT.md`, `template.yaml`,
+  `backend/app/lambda_handler.py`, `scripts/smoke_test.py`) — FastAPI
+  on AWS Lambda behind a Function URL via Mangum, SAM-deployed,
+  reserved-concurrency cost cap, smoke-tested handler locally.
+  Not yet deployed; needs the owner's AWS account.
+
+Next: deploy to AWS, demo video + Devpost page.
 
 ## Run it
 

@@ -1,0 +1,36 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AEGIS Immune OS - FastAPI dashboard + API on AWS Lambda with a Function URL
+
+Resources:
+  AegisFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: aegis-immune-os
+      CodeUri: .
+      Handler: backend.app.lambda_handler.handler
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      MemorySize: 512
+      Timeout: 30
+      # Cost guardrail: caps worst-case spend from a public URL.
+      ReservedConcurrentExecutions: 5
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - '*'
+          AllowMethods:
+            - GET
+            - POST
+          AllowHeaders:
+            - Content-Type
+      Tags:
+        Project: aegis-immune-os
+        Purpose: hackathon-demo
+
+Outputs:
+  AegisUrl:
+    Description: Public live URL for the AEGIS dashboard
+    Value: !GetAtt AegisFunctionUrl.FunctionUrl
