@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from .benchmark import run_benchmark
 from .policy import check_action
+from .telemetry import assess_telemetry
 
 app = FastAPI(title="AEGIS Immune OS", version="0.2.0")
 app.add_middleware(
@@ -57,6 +58,19 @@ def benchmark() -> dict:
     """Run the 50-scenario benchmark live and return headline metrics."""
     b = run_benchmark()
     return {k: v for k, v in b.items() if k != "results"}
+
+
+class TelemetrySample(BaseModel):
+    motor_current_a: float
+    vibration_mm_s: float
+    temperature_c: float
+    position_error_deg: float
+
+
+@app.post("/telemetry")
+def telemetry(sample: TelemetrySample) -> dict:
+    """Assess robot health telemetry; returns status, score, heal plan."""
+    return assess_telemetry(sample.model_dump())
 
 
 @app.post("/check")

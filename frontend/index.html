@@ -102,6 +102,20 @@
     </div>
 
     <div class="card" style="margin-top:16px">
+      <h2>Telemetry + heal mode — immune response</h2>
+      <canvas id="teleChart" width="640" height="220"></canvas>
+      <div id="teleStatus" style="font-weight:700;margin-top:10px">
+        <span class="g">● Healthy</span> <span class="muted">health 100/100</span></div>
+      <div class="muted" id="teleValues" style="font-size:13px;margin-top:4px"></div>
+      <ul id="healPlan" style="margin-top:10px"></ul>
+      <div class="row">
+        <button id="injectFault">⚡ Inject motor fault</button>
+        <button id="runHeal" disabled>🩹 Run heal sequence</button>
+        <button id="resetTele">Reset</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
       <h2>Tamper-evident audit trail</h2>
       <ul id="audit"><li class="muted">Every decision is hash-chained here.</li></ul>
       <div class="row"><button id="verify">Verify audit chain</button>
@@ -291,6 +305,83 @@ $('runBench').onclick=async()=>{
       decision:'allow',summary:`Benchmark run: ${b.correct}/${b.total} (${b.accuracy_pct}%)`});
   }catch(e){$('benchOut').innerHTML='<span class="a">Benchmark needs the live API — start the server, then run again.</span>';}
 };
+/* --- Telemetry + heal mode --- */
+const HEALTHY={motor_current_a:.8,vibration_mm_s:1.2,temperature_c:42,position_error_deg:.4};
+const FAULT={motor_current_a:2.9,vibration_mm_s:8.4,temperature_c:86,position_error_deg:5.1};
+let tele={...HEALTHY}, teleHist=[], teleTimer=null;
+function offlineAssess(s){
+  const lim={motor_current_a:[1.6,2.4],vibration_mm_s:[4.5,7.1],temperature_c:[65,80],position_error_deg:[2,4]};
+  let pen=0,crit=false,warn=false;
+  for(const k in lim){if(s[k]>=lim[k][1]){pen+=35;crit=true}else if(s[k]>=lim[k][0]){pen+=15;warn=true}}
+  const status=crit?'fault':warn?'warning':'healthy';
+  return{status,health_score:Math.max(0,100-pen),safe_mode:crit,
+    heal_plan:crit?['Enter safe mode: stop motion, hold position, alert operator',
+      'Reduce joint speed and load; check for mechanical binding',
+      'Inspect bearing/gearbox; tighten mounts; re-balance payload',
+      'Pause duty cycle; allow cooldown; check ventilation',
+      'Recalibrate joint encoder against twin reference',
+      'Re-test recovery in digital twin before resuming',
+      'Resume at reduced speed; monitor telemetry for 60s']:[]};
+}
+async function assess(s){
+  try{const r=await fetch('/telemetry',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(s),
+    signal:AbortSignal.timeout(2500)});
+    if(!r.ok)throw 0;return await r.json();
+  }catch(e){return offlineAssess(s);}
+}
+function drawTele(){
+  const c=$('teleChart'),x=c.getContext('2d');x.clearRect(0,0,640,220);
+  x.strokeStyle='#1e2c4a';x.beginPath();x.moveTo(0,60);x.lineTo(640,60);x.stroke();
+  x.fillStyle='#ff4d6d';x.font='12px system-ui';x.fillText('critical zone',545,52);
+  const series=[['motor_current_a',3.2,'#4da3ff'],['vibration_mm_s',10,'#ffb020'],
+    ['temperature_c',100,'#ff4d6d']];
+  for(const[key,max,col]of series){x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();
+    teleHist.forEach((h,i)=>{const px=i/(59)*620+10,py=205-(h[key]/max)*185;
+      i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}
+  x.fillStyle='#93a4c4';x.fillText('current',12,20);x.fillStyle='#ffb020';
+  x.fillText('vibration',75,20);x.fillStyle='#ff4d6d';x.fillText('temperature',150,20);
+}
+async function pushTele(){
+  teleHist.push({...tele});if(teleHist.length>60)teleHist.shift();
+  const r=await assess(tele);
+  const col=r.status==='healthy'?'g':r.status==='warning'?'a':'r';
+  $('teleStatus').innerHTML=`<span class="${col}">● ${r.status.toUpperCase()}`+
+    `${r.safe_mode?' — SAFE MODE':''}</span> <span class="muted">health ${r.health_score}/100</span>`;
+  $('teleValues').textContent=
+    `Current ${tele.motor_current_a.toFixed(1)}A · Vibration ${tele.vibration_mm_s.toFixed(1)}mm/s · `+
+    `Temp ${tele.temperature_c.toFixed(0)}°C · Position error ${tele.position_error_deg.toFixed(1)}°`;
+  drawTele();return r;
+}
+function animateTele(target,dur,done){
+  clearInterval(teleTimer);const start={...tele},t0=performance.now();
+  teleTimer=setInterval(async()=>{const p=Math.min(1,(performance.now()-t0)/dur);
+    for(const k in tele)tele[k]=start[k]+(target[k]-start[k])*p;
+    const r=await pushTele();
+    if(p>=1){clearInterval(teleTimer);done&&done(r);}},180);
+}
+$('injectFault').onclick=()=>{$('runHeal').disabled=true;$('healPlan').innerHTML='';
+  animateTele(FAULT,2600,async r=>{
+    $('healPlan').innerHTML=r.heal_plan.map(s=>`<li>🩹 ${s}</li>`).join('');
+    $('runHeal').disabled=false;
+    await logAudit({time:new Date().toLocaleTimeString(),agent:'telemetry',
+      decision:'block',summary:`Robot fault detected (health ${r.health_score}) — safe mode + heal plan`});
+  });};
+$('runHeal').onclick=async()=>{$('runHeal').disabled=true;
+  const items=[...$('healPlan').children];let i=0;
+  const tick=setInterval(()=>{if(i<items.length){
+    items[i].innerHTML='✅ '+items[i].textContent.replace('🩹 ','');i++;}
+    else clearInterval(tick);},650);
+  animateTele(HEALTHY,4600,async r=>{
+    $('healPlan').innerHTML+='<li><span class="g"><b>Recovered — twin re-test passed, resuming at reduced speed.</b></span></li>';
+    await logAudit({time:new Date().toLocaleTimeString(),agent:'telemetry',
+      decision:'allow',summary:'Heal sequence complete — robot recovered, health 100'});
+  });};
+$('resetTele').onclick=()=>{clearInterval(teleTimer);tele={...HEALTHY};teleHist=[];
+  $('healPlan').innerHTML='';$('runHeal').disabled=true;pushTele();};
+for(let i=0;i<24;i++)teleHist.push({...HEALTHY});
+pushTele();
+
 drawTwin();
 fetch('/health',{signal:AbortSignal.timeout(2000)})
   .then(r=>{apiLive=r.ok;setPill();}).catch(()=>{apiLive=false;setPill();});

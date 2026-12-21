@@ -16,7 +16,7 @@ AI agent / robot command
 Tools / APIs / files / simulated robot
 ```
 
-## Status — Steps 1–3 (22 Dec 2026)
+## Status — Steps 1–4 (22 Dec 2026)
 
 Working now:
 - Policy & risk engine (`backend/app/policy.py`) — 8 rule groups:
@@ -41,9 +41,17 @@ Working now:
   The benchmark caught a real miss first run (download-piped-to-shell,
   49/50); the rule was fixed and the set re-run. It is not a claim
   about unseen attacks.
-- Unit tests (`tests/test_policy.py`, `tests/test_benchmark.py`).
+- Telemetry + heal mode (`backend/app/telemetry.py`, `POST /telemetry`,
+  dashboard card) — motor current, vibration, temperature and position
+  error are scored into a health score; a critical fault enters safe
+  mode and generates a heal plan (stop, diagnose per-signal, cooldown,
+  recalibrate, re-test in the twin, resume at reduced speed). The
+  dashboard injects a motor fault live, charts the signals, runs the
+  heal sequence, and logs fault + recovery into the audit chain.
+- Unit tests (`tests/test_policy.py`, `tests/test_benchmark.py`,
+  `tests/test_telemetry.py`).
 
-Next: telemetry/heal mode, AWS deployment, demo video + Devpost page.
+Next: AWS deployment, demo video + Devpost page.
 
 ## Run it
 
