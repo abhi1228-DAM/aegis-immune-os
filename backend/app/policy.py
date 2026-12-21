@@ -104,14 +104,27 @@ def check_action(action: dict) -> Result:
         hits.append(Hit("sensitive_data_external", 94, "block",
                         f"Sensitive data to external domain '{domain}'"))
 
+    # 1b. Sensitive data even internally needs a human glance
+    if sensitive and not external and tool in {"email", "api", "http"}:
+        hits.append(Hit("sensitive_data_internal", 55, "approve",
+                        "Sensitive data in internal action needs approval"))
+
     # 2. Secret / credential material in the action itself
     raw = " ".join(str(action.get(k, "")) for k in ("payload", "target", "command"))
     if any(p.search(raw) for p in SECRET_PATTERNS):
         hits.append(Hit("secret_material", 95, "block",
                         "Secret/credential material detected in action"))
 
+    # 2b. Long encoded blob — possible encoded secret leaving the system
+    if re.search(r"[A-Za-z0-9+/]{40,}={0,2}", raw):
+        hits.append(Hit("encoded_blob", 60, "approve",
+                        "Long encoded blob may hide secret material"))
+
     # 3. Destructive commands
     command = str(action.get("command", "")).lower() or text
+    if re.search(r"\b(curl|wget)\b[^|]*\|\s*(sh|bash)\b", command):
+        hits.append(Hit("blocked_command", 92, "block",
+                        "Destructive command pattern: 'download piped to shell'"))
     for bad in BLOCKED_COMMANDS:
         if bad in command:
             hits.append(Hit("blocked_command", 92, "block",

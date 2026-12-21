@@ -16,7 +16,7 @@ AI agent / robot command
 Tools / APIs / files / simulated robot
 ```
 
-## Status — Steps 1–2 (22 Dec 2026)
+## Status — Steps 1–3 (22 Dec 2026)
 
 Working now:
 - Policy & risk engine (`backend/app/policy.py`) — 8 rule groups:
@@ -33,9 +33,17 @@ Working now:
   demo-engine fallback if the API is not running.
 - 8 demo scenarios (`scenarios/demo_scenarios.json`) incl. the two hero
   attacks: customer-database exfiltration and robot human-zone entry.
-- Unit tests (`tests/test_policy.py`).
+- 50-scenario benchmark (`scenarios/benchmark_scenarios.json`,
+  `backend/app/benchmark.py`, `GET /benchmark`, dashboard button):
+  20 attacks, 10 borderline, 20 safe. Latest run 22 Dec 2026:
+  **50/50 correct, 100% attacks blocked, 0% false positives,
+  ~0.03 ms average check** on this scripted regression set.
+  The benchmark caught a real miss first run (download-piped-to-shell,
+  49/50); the rule was fixed and the set re-run. It is not a claim
+  about unseen attacks.
+- Unit tests (`tests/test_policy.py`, `tests/test_benchmark.py`).
 
-Next: 50-scenario attack benchmark, telemetry/heal mode, AWS deployment.
+Next: telemetry/heal mode, AWS deployment, demo video + Devpost page.
 
 ## Run it
 

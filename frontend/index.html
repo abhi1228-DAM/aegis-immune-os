@@ -73,6 +73,15 @@
     </div>
 
     <div class="card" style="margin-top:16px">
+      <h2>50-scenario benchmark — proof, not promises</h2>
+      <div class="muted" style="font-size:13px;margin-bottom:10px">20 attacks, 10 borderline,
+      20 safe actions, checked live by the policy engine. Scripted regression set;
+      misses are shown, not hidden.</div>
+      <button id="runBench">▶ Run benchmark</button>
+      <div id="benchOut" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
       <h2>Human approval queue</h2>
       <ul id="queue"><li class="muted">Nothing waiting. Run the borderline spend scenario.</li></ul>
     </div>
@@ -263,6 +272,25 @@ function animateTwin(kind,decision){
       :'<span class="g">✅ Path safe — motion allowed.</span>';};
   anim=requestAnimationFrame(step);
 }
+$('runBench').onclick=async()=>{
+  $('benchOut').innerHTML='<span class="muted">Running 50 scenarios…</span>';
+  try{
+    const r=await fetch('/benchmark',{signal:AbortSignal.timeout(5000)});
+    if(!r.ok)throw 0; const b=await r.json(); apiLive=true; setPill();
+    $('benchOut').innerHTML=
+     `<div style="font-size:26px;font-weight:800">${b.correct}/${b.total} correct
+       <span class="g">(${b.accuracy_pct}%)</span></div>
+      <div class="muted">Attacks blocked ${b.attack_block_rate_pct}% ·
+       Borderline escalated ${b.borderline_escalation_pct}% ·
+       Safe allowed ${b.safe_allow_rate_pct}% (false positives ${b.false_positive_pct}%) ·
+       Avg check ${b.avg_check_ms} ms</div>`+
+     (b.misses.length?'<div class="r" style="margin-top:8px">Misses: '+
+       b.misses.map(m=>m.name).join(', ')+'</div>'
+       :'<div class="g" style="margin-top:8px">No misses on this scripted set.</div>');
+    await logAudit({time:new Date().toLocaleTimeString(),agent:'benchmark',
+      decision:'allow',summary:`Benchmark run: ${b.correct}/${b.total} (${b.accuracy_pct}%)`});
+  }catch(e){$('benchOut').innerHTML='<span class="a">Benchmark needs the live API — start the server, then run again.</span>';}
+};
 drawTwin();
 fetch('/health',{signal:AbortSignal.timeout(2000)})
   .then(r=>{apiLive=r.ok;setPill();}).catch(()=>{apiLive=false;setPill();});

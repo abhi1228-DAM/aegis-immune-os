@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from .benchmark import run_benchmark
 from .policy import check_action
 
 app = FastAPI(title="AEGIS Immune OS", version="0.2.0")
@@ -49,6 +50,13 @@ def dashboard() -> FileResponse:
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok", "service": "aegis-immune-os", "version": "0.2.0"}
+
+
+@app.get("/benchmark")
+def benchmark() -> dict:
+    """Run the 50-scenario benchmark live and return headline metrics."""
+    b = run_benchmark()
+    return {k: v for k, v in b.items() if k != "results"}
 
 
 @app.post("/check")
