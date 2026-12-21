@@ -1,14 +1,24 @@
-"""AEGIS Immune OS API — Step 1.
+"""AEGIS Immune OS API + dashboard.
 
 Run:  uvicorn backend.app.main:app --reload --port 8000
-Then: POST http://localhost:8000/check  with an action JSON body.
+Then open http://localhost:8000/ for the dashboard,
+or POST http://localhost:8000/check with an action JSON body.
 """
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .policy import check_action
 
-app = FastAPI(title="AEGIS Immune OS", version="0.1.0")
+app = FastAPI(title="AEGIS Immune OS", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+)
+
+DASHBOARD = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 
 
 class RobotCommand(BaseModel):
@@ -30,9 +40,15 @@ class Action(BaseModel):
     robot: RobotCommand | None = None
 
 
+@app.get("/")
+def dashboard() -> FileResponse:
+    """Serve the Step 2 dashboard + robot twin."""
+    return FileResponse(DASHBOARD, media_type="text/html")
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": "aegis-immune-os", "version": "0.1.0"}
+    return {"status": "ok", "service": "aegis-immune-os", "version": "0.2.0"}
 
 
 @app.post("/check")

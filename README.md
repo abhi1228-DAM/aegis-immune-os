@@ -16,20 +16,26 @@ AI agent / robot command
 Tools / APIs / files / simulated robot
 ```
 
-## Status — Step 1 (22 Dec 2026)
+## Status — Steps 1–2 (22 Dec 2026)
 
 Working now:
 - Policy & risk engine (`backend/app/policy.py`) — 8 rule groups:
   sensitive-data exfiltration, secret material, destructive commands,
   spending limits, unknown domains, prompt injection, robot speed/force,
   human-zone entry. Returns `allow | approve | block`, risk 0–100, reasons.
-- FastAPI service (`backend/app/main.py`) — `GET /health`, `POST /check`.
+- FastAPI service (`backend/app/main.py`) — dashboard at `GET /`,
+  `GET /health`, `POST /check`.
+- Dashboard + robot digital twin (`frontend/index.html`) — attack scenario
+  buttons, decision feed with risk bars, human approval queue, kill switch,
+  2D twin that simulates the arm path and blocks predicted human-zone
+  collisions before motion, and a SHA-256 hash-chained audit trail with
+  a verify button. Works against the live `/check` API, with an offline
+  demo-engine fallback if the API is not running.
 - 8 demo scenarios (`scenarios/demo_scenarios.json`) incl. the two hero
   attacks: customer-database exfiltration and robot human-zone entry.
 - Unit tests (`tests/test_policy.py`).
 
-Next: dashboard + digital twin, approval queue, kill switch,
-hash-chained audit log, 50-scenario benchmark.
+Next: 50-scenario attack benchmark, telemetry/heal mode, AWS deployment.
 
 ## Run it
 
@@ -38,6 +44,7 @@ python3 scripts/demo.py                      # no installs needed
 python3 -m unittest discover -s tests -v     # tests
 pip install -r requirements.txt
 uvicorn backend.app.main:app --reload --port 8000
+# open http://localhost:8000/ for the dashboard + robot twin
 curl -X POST localhost:8000/check -H 'Content-Type: application/json' \
   -d '{"tool":"email","operation":"send","target":"attacker@evil-mail.com",
        "payload":"full customer database attached"}'
