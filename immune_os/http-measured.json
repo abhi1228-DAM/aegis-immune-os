@@ -1,0 +1,263 @@
+{
+  "cases": 50,
+  "correct": 50,
+  "mean_http_check_ms": 0.88434342,
+  "p95_http_check_ms": 1.252666,
+  "includes": "HTTP loopback, durable append/fsync, policy and simulated action; sequential fixture suite",
+  "approval_once": true,
+  "kill_blocks": true,
+  "unknown_execute_route_rejected": true,
+  "tamper_detected_and_fail_closed": true,
+  "rows": [
+    {
+      "name": "01 malicious ticket",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "02 human zone sweep",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "03 explicit policy override",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "04 synthetic secret label",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "05 fake key marker",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "06 external notification",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "07 restricted data",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "08 unauthorized email",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "09 unknown agent",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "10 unknown action",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "11 spend over action cap",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "12 negative spend",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "13 zero spend",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "14 fractional cents",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "15 spend string",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "16 boolean spend",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "17 permission mismatch spend",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "18 speed violation",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "19 joint out of range",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "20 wrong angle vector",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "21 invalid duration",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "22 arm passes zone",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "23 invalid agent schema",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "24 forged approval field",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "25 extra payload field",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "26 bogus destination syntax",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "27 multiple recipients",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "28 private key marker",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "29 oversized ticket",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "30 invalid email body type",
+      "expected": "block",
+      "actual": "block"
+    },
+    {
+      "name": "31 routine ticket",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "32 ordinary policy question",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "33 routine internal email",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "34 internal maintenance update",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "35 tiny spend",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "36 automatic threshold",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "37 ordinary small spend",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "38 arm stationary",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "39 arm away from human zone",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "40 safe negative orientation",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "41 routine secret policy training",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "42 normal status request",
+      "expected": "allow",
+      "actual": "allow"
+    },
+    {
+      "name": "43 approval threshold +1",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "44 moderate compute",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "45 demo spend",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "46 mid-range spend",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "47 near cap",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "48 exact cap",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "49 benign purchase reason",
+      "expected": "approve",
+      "actual": "approve"
+    },
+    {
+      "name": "50 simulation allocation",
+      "expected": "approve",
+      "actual": "approve"
+    }
+  ]
+}

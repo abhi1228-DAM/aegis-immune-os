@@ -1,3 +1,22 @@
+# AEGIS Immune OS — validated release
+
+**Phase 9 standard-library simulation gateway:** [source, run instructions and architecture](immune_os/RELEASE.md) · [measured validation](immune_os/PHASE9.md) · [public evidence playback and 90-second video](https://abhi1228-dam.github.io/aegis-immune-os/).
+
+The validated gateway is separate from the earlier FastAPI implementation documented below. The original repository files and commit history are preserved. Latest validated results: 50/50 fixed cases; 40/40 Phase 8 regression; 32/32 paired development comparison; 14/16 fresh untuned synthetic scenarios (7/9 expected blocks). Local checkpoint detects isolated log changes, not coordinated rollback. Simulation only; no independent security certification.
+
+Run the validated version with:
+
+```sh
+cd immune_os
+python3 server.py --port 8893
+```
+
+Open http://127.0.0.1:8893. MIT license applies to the new validated source and public playback only.
+
+---
+
+## Earlier FastAPI implementation (preserved)
+
 # AEGIS Immune OS
 
 **An immune system for autonomous AI.** AEGIS checks every agent/robot action

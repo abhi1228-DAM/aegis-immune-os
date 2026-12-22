@@ -1,0 +1,31 @@
+name: Validated Immune OS
+on:
+  push:
+    paths: ['immune_os/**', '.github/workflows/validated-ci.yml']
+  pull_request:
+    paths: ['immune_os/**', '.github/workflows/validated-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: immune_os
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python test_engine.py
+      - run: python test_checkpoint.py
+      - run: python test_http.py
+      - run: python phase8_stress.py /tmp/phase9-regression.json
+      - run: python phase9_holdout.py /tmp/phase9-paired.json
+      - run: python phase9_fresh.py /tmp/phase9-fresh.json
+      - name: Publish measured test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-benchmarks
+          path: /tmp/phase9-*.json
