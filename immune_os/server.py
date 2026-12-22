@@ -1,5 +1,5 @@
 """Loopback-only demonstration service, simulated actions exclusively."""
-import argparse,errno,fcntl,http.client,json,sys
+import argparse,errno,fcntl,http.client,json,os,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from engine import Engine
@@ -54,6 +54,14 @@ def start(port,audit):
                 elif self.path=='/approval' and isinstance(a,dict) and set(a)=={'id','accept'} and isinstance(a['id'],str) and type(a['accept']) is bool:
                     self.respond(engine.approval(a['id'],a['accept']))
                 elif self.path=='/kill' and isinstance(a,dict) and set(a)=={'active'} and type(a['active']) is bool:self.respond(engine.kill(a['active']))
+                elif self.path=='/advisory' and os.environ.get('AEGIS_NVIDIA_ADVISORY')=='1' and isinstance(a,dict) and set(a)=={'backend','text'} and a['backend'] in ('nemotron','nemo') and isinstance(a['text'],str) and 1<=len(a['text'])<=1200:
+                    # Separate non-executing review channel; never acquires the action lock.
+                    if a['backend']=='nemotron':
+                        from nvidia_suite.semantic import classify
+                        self.respond(classify(a['text']))
+                    else:
+                        from nvidia_suite.nemo_review import review
+                        self.respond(review(a['text']))
                 elif self.path=='/benchmark' and a=={}:self.respond(run())
                 else:self.respond({'error':'Unknown route or invalid schema'},404)
             except (ValueError,TypeError,OverflowError):self.respond({'error':'Invalid request'},400)

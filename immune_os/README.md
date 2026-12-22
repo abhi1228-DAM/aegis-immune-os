@@ -39,3 +39,8 @@ Use python3 server.py (default 8893). If a compatible gateway already responds o
 See NVIDIA_WARP.md and warp-measured.json for the tested CPU implementation and
 separate launch instructions. Default gateway has no extra dependencies. Optional
 Warp mode blocks motion if its geometry check fails or disagrees with Python.
+
+## NVIDIA suite (optional)
+See nvidia_suite/README.md for tested local Nemotron and NeMo advisory reviews,
+OpenUSD scene export, the ARM64 CPU container and hardware-dependent preparation.
+Model findings do not override the deterministic action gateway.
