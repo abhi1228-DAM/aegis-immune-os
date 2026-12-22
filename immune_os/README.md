@@ -34,3 +34,8 @@ The default new audit is runtime/phase9/audit.jsonl. Legacy audit files are pres
 
 ## Startup reliability update
 Use python3 server.py (default 8893). If a compatible gateway already responds on that port, the command exits cleanly; open http://127.0.0.1:8893/ directly. New processes take an advisory audit lock. Do not share audit paths with an older running process. See STARTUP_FIX.md and test_startup.py.
+
+## Optional NVIDIA Warp motion cross-check
+See NVIDIA_WARP.md and warp-measured.json for the tested CPU implementation and
+separate launch instructions. Default gateway has no extra dependencies. Optional
+Warp mode blocks motion if its geometry check fails or disagrees with Python.

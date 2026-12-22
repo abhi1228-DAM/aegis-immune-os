@@ -1,0 +1,29 @@
+{
+  "scope": "Synthetic same-geometry parity test against Python reference; no physical robot, not independent safety validation.",
+  "seed": 20261222,
+  "cases": 1000,
+  "warp_version": "1.20.1",
+  "device": "cpu",
+  "machine": "arm64",
+  "python": "3.13.7",
+  "cuda_available": false,
+  "reference_collision_cases": 658,
+  "reference_clear_cases": 342,
+  "agreement": 1000,
+  "mismatches": [],
+  "max_gap_delta_m": 4.994993209839205e-05,
+  "mean_gap_delta_m": 2.5416220021244295e-05,
+  "clearance_tolerance_m": 0.0002,
+  "within_tolerance": 1000,
+  "python_reference_ms": 392.8290839976398,
+  "warp_warmup_ms": 22.714375008945353,
+  "warp_batch_ms": [
+    3.8679169956594706,
+    3.639041999122128,
+    3.6088330089114606,
+    3.588167004636489,
+    3.585124999517575
+  ],
+  "warp_median_batch_ms": 3.6088330089114606,
+  "timing_note": "Python reference constructs sampled paths; Warp returns clearance only. Not a like-for-like speedup measurement."
+}

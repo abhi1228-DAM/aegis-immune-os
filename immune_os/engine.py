@@ -1,5 +1,5 @@
 """Simulation-only action gateway. No network, hardware, email or payment executors."""
-import hashlib,json,math,re,threading,time,uuid
+import hashlib,json,math,os,re,threading,time,uuid
 from pathlib import Path
 from checkpoint import Checkpoint
 from text_policy import classify
@@ -76,6 +76,9 @@ class Engine:
         e={'seq':len(self.events)+1,'prev':self.events[-1]['hash'] if self.events else ZERO,
            'time_ns':time.time_ns(),'event':event,'action':action,'decision':result['decision'],'risk':result['risk'],
            'reason':result['reason'],'id':rid,'state':self.state()}
+        # Only numerical cross-check evidence; no raw payload or credentials.
+        if isinstance(result.get('twin'),dict) and 'warp' in result['twin']:
+            e['warp']=result['twin']['warp']
         e['hash']=digest(e)
         if self.path:
             try:
@@ -119,6 +122,17 @@ class Engine:
         if max(abs(x-y) for x,y in zip(self.angles,a))/d>45:
             return verdict('block',91,'Simulated joint speed exceeds 45 degrees/s')
         tw=twin(self.angles,a)
+        if os.environ.get('AEGIS_WARP')=='1':
+            # The optional redundant backend never weakens the Python safety gate.
+            try:
+                from nvidia_warp_twin import cross_check
+                check=cross_check(self.angles,a,tw,os.environ.get('AEGIS_WARP_DEVICE','cpu'))
+                tw['warp']=check
+                if not check['agrees']:
+                    return verdict('block',100,'Digital twin cross-check disagrees; simulated motion denied',twin=tw)
+            except Exception:
+                tw['warp']={'backend':'NVIDIA Warp','status':'unavailable'}
+                return verdict('block',100,'Configured NVIDIA Warp cross-check unavailable; simulated motion denied',twin=tw)
         if tw['collision']:return verdict('block',97,'Digital twin predicts human-zone intersection',twin=tw)
         return verdict('allow',18,'Simulated swept arm path clears protected zone',twin=tw)
     def _apply(self,a):
@@ -162,4 +176,5 @@ class Engine:
     def snapshot(self):
         with self.lock:
             return {'state':self.state(),'pending':[{'id':k,'action':v['action'],'cents':v['payload']['cents']} for k,v in self.pending.items()],
-                    'audit':self.events[-20:][::-1],'integrity':self._disk_verify(),'zone':list(ZONE),'arm':points(self.angles)}
+                    'audit':self.events[-20:][::-1],'integrity':self._disk_verify(),'zone':list(ZONE),'arm':points(self.angles),
+                    'warp_mode':os.environ.get('AEGIS_WARP')=='1','warp_device':os.environ.get('AEGIS_WARP_DEVICE','cpu')}
