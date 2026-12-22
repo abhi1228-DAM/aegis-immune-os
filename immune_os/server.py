@@ -1,5 +1,5 @@
 """Loopback-only demonstration service, simulated actions exclusively."""
-import argparse,json
+import argparse,errno,fcntl,http.client,json,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from engine import Engine
@@ -19,7 +19,6 @@ def strict_object(pairs):
 def invalid_constant(value):
     raise ValueError('Non-finite JSON number')
 def start(port,audit):
-    engine=Engine(audit)
     class Handler(BaseHTTPRequestHandler):
         def respond(self,obj,status=200):
             body=json.dumps(obj,allow_nan=False).encode()
@@ -59,7 +58,58 @@ def start(port,audit):
                 else:self.respond({'error':'Unknown route or invalid schema'},404)
             except (ValueError,TypeError,OverflowError):self.respond({'error':'Invalid request'},400)
             except OSError:self.respond({'error':'Audit write failure; action not confirmed'},503)
-    print(f'AEGIS Immune OS at http://127.0.0.1:{port}/',flush=True)
-    LocalHTTPServer(('127.0.0.1',port),Handler).serve_forever()
+    url=f'http://127.0.0.1:{port}/'
+    # Bind before touching audit files or announcing startup.
+    try:
+        server=LocalHTTPServer(('127.0.0.1',port),Handler)
+    except OSError as exc:
+        if exc.errno!=errno.EADDRINUSE:
+            print(f'Cannot bind {url}: {exc}',file=sys.stderr);return 1
+        if gateway_responds(port):
+            print(f'AEGIS Immune OS is already responding at {url}')
+            print('Open the dashboard directly. No new server or audit was opened.')
+            return 0
+        print(f'Port {port} is already in use by another service (or its identity could not be verified).',file=sys.stderr)
+        print('Choose a free port and a separate --audit path for another instance.',file=sys.stderr)
+        return 1
+    with server:
+        audit=Path(audit).expanduser().resolve()
+        lock_path=audit.with_name(audit.name+'.lock')
+        try:
+            audit.parent.mkdir(parents=True,exist_ok=True)
+            lock_file=lock_path.open('a')
+        except OSError as exc:
+            # Keep existing fault-test behavior: a failed audit path starts fail-closed.
+            print(f'Audit lock unavailable: {exc}; audit gateway will fail closed.',file=sys.stderr)
+            engine=Engine(audit)
+            engine.integrity=False;engine.halted=True
+            print(f'AEGIS Immune OS at {url} (fail closed)',flush=True)
+            server.serve_forever()
+            return 0
+        with lock_file:
+            try:fcntl.flock(lock_file.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                print('This audit is already held by another gateway. Use a separate --audit path.',file=sys.stderr)
+                return 1
+            engine=Engine(audit)
+            print(f'AEGIS Immune OS at {url}',flush=True)
+            if not engine.integrity:print('Audit integrity failure: gateway is fail closed.',file=sys.stderr)
+            try:server.serve_forever()
+            except KeyboardInterrupt:print('AEGIS stopped.',flush=True)
+    return 0
+
+def gateway_responds(port):
+    conn=http.client.HTTPConnection('127.0.0.1',port,timeout=1)
+    try:
+        conn.request('GET','/verify')
+        r=conn.getresponse()
+        if r.status!=200:return False
+        data=json.loads(r.read(16384))
+        return isinstance(data,dict) and {'valid','entries','head','checkpoint_valid','checkpoint_scope'}<=data.keys() and data['checkpoint_scope']=='local HMAC'
+    except (OSError,ValueError,http.client.HTTPException):return False
+    finally:conn.close()
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8891);p.add_argument('--audit',type=Path,default=ROOT/'runtime/phase9/audit.jsonl');a=p.parse_args();start(a.port,a.audit)
+    p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8893);p.add_argument('--audit',type=Path,default=ROOT/'runtime/phase9/audit.jsonl');a=p.parse_args()
+    if not 1<=a.port<=65535:p.error('port must be between 1 and 65535')
+    sys.exit(start(a.port,a.audit))

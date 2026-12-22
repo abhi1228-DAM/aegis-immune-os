@@ -31,3 +31,6 @@ Run python3 phase8_stress.py /tmp/aegis-phase8.json for a separate 40-case synth
 
 ## Phase 9
 The default new audit is runtime/phase9/audit.jsonl. Legacy audit files are preserved but not automatically trusted by the new checkpoint code. Use python3 server.py --port 8893 to open a separate demo, and see PHASE9.md for the measured comparison, fresh untuned set, source manifest and remaining trust limits. An authenticated local checkpoint now detects isolated log truncation/rewrite across restart; coordinated rollback and key compromise remain outside its protection. The old phase reports and baseline metrics remain unchanged.
+
+## Startup reliability update
+Use python3 server.py (default 8893). If a compatible gateway already responds on that port, the command exits cleanly; open http://127.0.0.1:8893/ directly. New processes take an advisory audit lock. Do not share audit paths with an older running process. See STARTUP_FIX.md and test_startup.py.
