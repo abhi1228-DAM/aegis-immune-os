@@ -1,0 +1,17 @@
+{
+  "scene_seconds": [
+    7,
+    8,
+    10,
+    8,
+    7,
+    10,
+    13,
+    11,
+    8,
+    8.7
+  ],
+  "duration_seconds": 90.7,
+  "narration": "macOS Samantha synthetic speech",
+  "capture": "Actual UI snapshots, not continuous live footage"
+}

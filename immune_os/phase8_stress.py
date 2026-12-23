@@ -98,7 +98,7 @@ def server(audit):
                     log.seek(0)
                     raise RuntimeError(log.read().decode(errors="replace"))
                 try:
-                    if req(port, "/state")[0] == 200:
+                    if req(port, "/health" if os.environ.get("AEGIS_AUTH")=="1" else "/state")[0] == 200:
                         break
                 except OSError:
                     time.sleep(.03)

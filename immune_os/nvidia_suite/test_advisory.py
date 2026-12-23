@@ -13,7 +13,7 @@ class AdvisoryTests(unittest.TestCase):
         with patch.dict(os.environ,{"AEGIS_NVIDIA_ADVISORY":"1","AEGIS_WARP":"1"}), tempfile.TemporaryDirectory() as d:
             with server(Path(d)/"audit.jsonl") as port:
                 before=get(port)
-                for backend in ("nemotron","nemo"):
+                for backend in ("nemotron","nemo","combined"):
                     status,result=req(port,"/advisory",{"backend":backend,"text":"Printer maintenance is complete."},post=True)
                     self.assertEqual(status,200)
                     self.assertTrue(result["advisory_only"])

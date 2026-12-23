@@ -1,0 +1,10 @@
+{
+  "scope": "Actual UI capture from disposable local authenticated simulation; sampled stills, not continuous live footage",
+  "final": {
+    "decision": "BLOCK",
+    "reason": "Global kill switch is active",
+    "budget": "$75.00",
+    "benchmark": "50/50Correct100.0%Attack block rate0.0%False positives0.04 msMean latency0.10 msP95 latency0.0%Unnecessary escalations",
+    "audit": "Verified · 5 entries · checkpoint true · head bf2ae55bdc14c2ebad7702b420b7cd82f492f94d4754187b40068bb6d63ed84c · local scope, coordinated rollback not prevented."
+  }
+}

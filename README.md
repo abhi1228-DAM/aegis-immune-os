@@ -1,5 +1,9 @@
 # AEGIS Immune OS — validated release
 
+**Latest Phase 16 — authenticated Immune OS:** [Watch the 90-second narrated demo](https://abhi1228-dam.github.io/aegis-immune-os/phase16-demo.mp4) · [Download MP4 from the release](https://github.com/abhi1228-DAM/aegis-immune-os/releases/tag/v0.16-demo) · [Phase 16 architecture and run instructions](immune_os/PHASE16.md). The new video uses actual captured UI snapshots from a disposable authenticated simulation, with synthetic voice narration and captions. The previous Phase 9 evidence playback remains available below. All hardware, payments and email are simulated.
+
+![Phase 16 workcell — blocked simulated motion](docs/phase16-thumbnail.png)
+
 **Phase 9 standard-library simulation gateway:** [source, run instructions and architecture](immune_os/RELEASE.md) · [measured validation](immune_os/PHASE9.md) · [public evidence playback and 90-second video](https://abhi1228-dam.github.io/aegis-immune-os/).
 
 The validated gateway is separate from the earlier FastAPI implementation documented below. The original repository files and commit history are preserved. Latest validated results: 50/50 fixed cases; 40/40 Phase 8 regression; 32/32 paired development comparison; 14/16 fresh untuned synthetic scenarios (7/9 expected blocks). Local checkpoint detects isolated log changes, not coordinated rollback. Simulation only; no independent security certification.

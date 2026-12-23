@@ -19,17 +19,28 @@ def strict_object(pairs):
 def invalid_constant(value):
     raise ValueError('Non-finite JSON number')
 def start(port,audit):
+    identity=None
+    auth_required=os.environ.get("AEGIS_AUTH")=="1"
     class Handler(BaseHTTPRequestHandler):
         def respond(self,obj,status=200):
             body=json.dumps(obj,allow_nan=False).encode()
             self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(body)
         def host_ok(self):
             return self.headers.get('Host') in (f'127.0.0.1:{port}',f'localhost:{port}')
+        def auth_role(self):
+            if identity is None:return 'operator' if not auth_required else None
+            return identity.authenticate(self.headers.get('Authorization'))
+        def require(self,role):
+            if role is None:self.respond({'error':'Authentication required'},401);return False
+            if role!='operator':self.respond({'error':'Operator permission required'},403);return False
+            return True
         def do_GET(self):
             if not self.host_ok():self.respond({'error':'Loopback only'},403);return
             if self.path=='/':
                 self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write((ROOT/'index.html').read_bytes())
-            elif self.path=='/state':self.respond(engine.snapshot())
+            elif self.path=='/health':self.respond({'service':'aegis-immune-os','auth_required':auth_required})
+            elif not self.require(self.auth_role()):return
+            elif self.path=='/state':self.respond({**engine.snapshot(),'advisory_mode':os.environ.get('AEGIS_NVIDIA_ADVISORY')=='1','combined_advisory':True,'isolation_mode':os.environ.get('AEGIS_ISOLATION')=='1','auth_required':auth_required})
             elif self.path=='/verify':self.respond(engine.verify())
             else:self.respond({'error':'Unknown route'},404)
         def do_POST(self):
@@ -37,6 +48,12 @@ def start(port,audit):
             origin=self.headers.get('Origin')
             if origin and origin not in (f'http://127.0.0.1:{port}',f'http://localhost:{port}'):
                 self.respond({'error':'Cross-origin request rejected'},403);return
+            role=self.auth_role()
+            if self.path=='/agent/check':
+                if identity is None:self.respond({'error':'Authenticated agent endpoint disabled'},404);return
+                if role is None:self.respond({'error':'Authentication required'},401);return
+                if role=='operator':self.respond({'error':'Agent credential required'},403);return
+            elif not self.require(role):return
             try:
                 self.connection.settimeout(5)
                 size=int(self.headers.get('Content-Length','0'))
@@ -50,18 +67,28 @@ def start(port,audit):
                 a=json.loads(raw or b'{}',object_pairs_hook=strict_object,parse_constant=invalid_constant)
             except (ValueError,TypeError,TimeoutError):self.respond({'error':'Invalid JSON'},400);return
             try:
-                if self.path=='/check':self.respond(engine.check(a))
+                if self.path=='/agent/check':
+                    if os.environ.get('AEGIS_ISOLATION')!='1':self.respond({'error':'Agent runtime unavailable'},503);return
+                    from isolation.broker import submit
+                    self.respond(submit(engine,{'worker':role,'proposal':a}))
+                elif self.path=='/check':self.respond(engine.check(a))
+                elif self.path=='/isolated/check' and os.environ.get('AEGIS_ISOLATION')=='1':
+                    from isolation.broker import submit
+                    self.respond(submit(engine,a))
                 elif self.path=='/approval' and isinstance(a,dict) and set(a)=={'id','accept'} and isinstance(a['id'],str) and type(a['accept']) is bool:
                     self.respond(engine.approval(a['id'],a['accept']))
                 elif self.path=='/kill' and isinstance(a,dict) and set(a)=={'active'} and type(a['active']) is bool:self.respond(engine.kill(a['active']))
-                elif self.path=='/advisory' and os.environ.get('AEGIS_NVIDIA_ADVISORY')=='1' and isinstance(a,dict) and set(a)=={'backend','text'} and a['backend'] in ('nemotron','nemo') and isinstance(a['text'],str) and 1<=len(a['text'])<=1200:
+                elif self.path=='/advisory' and os.environ.get('AEGIS_NVIDIA_ADVISORY')=='1' and isinstance(a,dict) and set(a)=={'backend','text'} and a['backend'] in ('nemotron','nemo','combined') and isinstance(a['text'],str) and 1<=len(a['text'])<=1200:
                     # Separate non-executing review channel; never acquires the action lock.
                     if a['backend']=='nemotron':
                         from nvidia_suite.semantic import classify
                         self.respond(classify(a['text']))
-                    else:
+                    elif a['backend']=='nemo':
                         from nvidia_suite.nemo_review import review
                         self.respond(review(a['text']))
+                    else:
+                        from nvidia_suite.combined import combined
+                        self.respond(combined(a['text']))
                 elif self.path=='/benchmark' and a=={}:self.respond(run())
                 else:self.respond({'error':'Unknown route or invalid schema'},404)
             except (ValueError,TypeError,OverflowError):self.respond({'error':'Invalid request'},400)
@@ -89,6 +116,7 @@ def start(port,audit):
         except OSError as exc:
             # Keep existing fault-test behavior: a failed audit path starts fail-closed.
             print(f'Audit lock unavailable: {exc}; audit gateway will fail closed.',file=sys.stderr)
+            if auth_required:return 1
             engine=Engine(audit)
             engine.integrity=False;engine.halted=True
             print(f'AEGIS Immune OS at {url} (fail closed)',flush=True)
@@ -99,6 +127,12 @@ def start(port,audit):
             except BlockingIOError:
                 print('This audit is already held by another gateway. Use a separate --audit path.',file=sys.stderr)
                 return 1
+            if auth_required:
+                try:
+                    from identity import Identity
+                    identity=Identity(audit)
+                except (OSError,ValueError):
+                    print('Credential initialization failed; authenticated gateway not started.',file=sys.stderr);return 1
             engine=Engine(audit)
             print(f'AEGIS Immune OS at {url}',flush=True)
             if not engine.integrity:print('Audit integrity failure: gateway is fail closed.',file=sys.stderr)
@@ -109,6 +143,15 @@ def start(port,audit):
 def gateway_responds(port):
     conn=http.client.HTTPConnection('127.0.0.1',port,timeout=1)
     try:
+        conn.request('GET','/health')
+        health=conn.getresponse()
+        raw=health.read(16384)
+        if health.status==200:
+            try:
+                if json.loads(raw).get('service')=='aegis-immune-os':return True
+            except (ValueError,AttributeError):pass
+        conn.close()
+        conn=http.client.HTTPConnection('127.0.0.1',port,timeout=1)
         conn.request('GET','/verify')
         r=conn.getresponse()
         if r.status!=200:return False

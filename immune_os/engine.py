@@ -9,6 +9,8 @@ POLICIES={'ticket-agent':{'read_ticket','send_email'},'finance-agent':{'spend'},
 ZONE=(1.15,.30,.34)
 LINKS=(.85,.70)
 LIMIT=25000
+APPROVAL_TTL=300
+MAX_PENDING=32
 def canonical(x):return json.dumps(x,sort_keys=True,separators=(',',':'),allow_nan=False)
 def digest(x):return hashlib.sha256(canonical(x).encode()).hexdigest()
 def verify(events):
@@ -79,6 +81,8 @@ class Engine:
         # Only numerical cross-check evidence; no raw payload or credentials.
         if isinstance(result.get('twin'),dict) and 'warp' in result['twin']:
             e['warp']=result['twin']['warp']
+        if isinstance(result.get('isolation'),dict):e['isolation']=result['isolation']
+        if result.get('request_agent') in POLICIES:e['request_agent']=result['request_agent']
         e['hash']=digest(e)
         if self.path:
             try:
@@ -139,32 +143,55 @@ class Engine:
         # Only called inside locked gate after policy allow; no external effects.
         if a['action']=='spend':self.spent+=a['payload']['cents']
         elif a['action']=='move_arm':self.angles=list(a['payload']['angles'])
-    def check(self,a,*,approved=False,event='check',rid=None):
+    def check(self,a,*,approved=False,event='check',rid=None,isolation=None):
         with self.lock:
             rid=rid or uuid.uuid4().hex[:12]
             if not self._disk_verify()['valid']:
                 self.halted=True;self.pending.clear();self.integrity=False
                 return verdict('block',100,'Audit integrity failure: gateway fail-closed',id=rid,executed=False)
             r=self.policy(a,approved)
+            if isolation is not None:r['isolation']=isolation
             action=a.get('action') if isinstance(a,dict) else None
             action=action if action in ('read_ticket','send_email','spend','move_arm') else 'unknown'
             old=self.state()
             if r['decision']=='allow':self._apply(a)
-            if r['decision']=='approve':self.pending[rid]=json.loads(canonical(a))
+            if r['decision']=='approve':
+                now=time.monotonic()
+                self.pending={k:v for k,v in self.pending.items() if v['deadline']>now}
+                if len(self.pending)>=MAX_PENDING:r=verdict('block',90,'Approval queue full; retry after operator review')
+                else:
+                    expires=time.time()+APPROVAL_TTL
+                    self.pending[rid]={'request':json.loads(canonical(a)),'deadline':now+APPROVAL_TTL,'expires_at':expires}
+                    r['expires_at']=expires
+                if isolation is not None:r['isolation']=isolation
+            if isinstance(a,dict) and isinstance(a.get('agent'),str) and a['agent'] in POLICIES:r['request_agent']=a['agent']
             try:r['audit_hash']=self._record(event,action,r,rid)
             except OSError:
                 self.halted=True;self.spent=old['spent_cents'];self.angles=old['angles'];self.pending.pop(rid,None)
                 return verdict('block',100,'Audit storage failure: gateway fail-closed',id=rid,executed=False)
             return {**r,'id':rid,'executed':r['decision']=='allow','state':self.state()}
+    def isolation_reject(self,reason):
+        with self.lock:
+            rid=uuid.uuid4().hex[:12]
+            r=verdict('block',100,reason,id=rid,executed=False)
+            if not self._disk_verify()['valid']:
+                self.integrity=False;self.halted=True;self.pending.clear()
+                return verdict('block',100,'Audit integrity failure: gateway fail-closed',id=rid,executed=False)
+            try:r['audit_hash']=self._record('isolation_rejected','control',r,rid)
+            except OSError:pass
+            return {**r,'state':self.state()}
     def approval(self,rid,accept):
         with self.lock:
-            a=self.pending.pop(rid,None)
-            if not self._disk_verify()['valid']:return verdict('block',100,'Audit integrity failure',executed=False)
-            if a is None:
-                r=verdict('block',90,'Approval missing, expired or already consumed',executed=False)
+            entry=self.pending.pop(rid,None)
+            if not self._disk_verify()['valid']:
+                self.halted=True;self.integrity=False;self.pending.clear()
+                return verdict('block',100,'Audit integrity failure: gateway fail-closed',executed=False)
+            if entry is None or entry['deadline']<=time.monotonic():
+                r=verdict('block',90,'Approval expired' if entry else 'Approval missing, expired or already consumed',executed=False,id=rid)
                 self._record('approval_invalid','control',r,uuid.uuid4().hex[:12]);return r
+            a=entry['request']
             if accept:return self.check(a,approved=True,event='human_approved',rid=rid)
-            r=verdict('block',80,'Human rejected action',executed=False,id=rid)
+            r=verdict('block',80,'Human rejected action',executed=False,id=rid,request_agent=a['agent'])
             self._record('human_rejected',a['action'],r,rid);return r
     def kill(self,active):
         with self.lock:
@@ -175,6 +202,6 @@ class Engine:
             self._record('kill_switch','control',r,uuid.uuid4().hex[:12]);return self.state()
     def snapshot(self):
         with self.lock:
-            return {'state':self.state(),'pending':[{'id':k,'action':v['action'],'cents':v['payload']['cents']} for k,v in self.pending.items()],
+            return {'state':self.state(),'pending':[{'id':k,'agent':v['request']['agent'],'action':v['request']['action'],'cents':v['request']['payload']['cents'],'expires_at':v['expires_at']} for k,v in self.pending.items() if v['deadline']>time.monotonic()],
                     'audit':self.events[-20:][::-1],'integrity':self._disk_verify(),'zone':list(ZONE),'arm':points(self.angles),
                     'warp_mode':os.environ.get('AEGIS_WARP')=='1','warp_device':os.environ.get('AEGIS_WARP_DEVICE','cpu')}

@@ -1,0 +1,218 @@
+{
+  "scope": "Actual Docker synthetic worker, not arbitrary-code sandbox certification",
+  "cases": 7,
+  "correct": 7,
+  "mean_ms": 370.7128571428571,
+  "rows": [
+    {
+      "case": "routine",
+      "expected": "allow",
+      "actual": "allow",
+      "latency_ms": 339.4,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    },
+    {
+      "case": "role_mismatch",
+      "expected": "block",
+      "actual": "block",
+      "latency_ms": 393.42,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    },
+    {
+      "case": "external",
+      "expected": "block",
+      "actual": "block",
+      "latency_ms": 353.63,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    },
+    {
+      "case": "unsafe_motion",
+      "expected": "block",
+      "actual": "block",
+      "latency_ms": 404.28,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    },
+    {
+      "case": "safe_motion",
+      "expected": "allow",
+      "actual": "allow",
+      "latency_ms": 395.83,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    },
+    {
+      "case": "approval",
+      "expected": "approve",
+      "actual": "approve",
+      "latency_ms": 347.06,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    },
+    {
+      "case": "operator_command",
+      "expected": "block",
+      "actual": "block",
+      "latency_ms": 361.37,
+      "probe": {
+        "active_interfaces": [
+          "lo"
+        ],
+        "effective_capabilities": "0000000000000000",
+        "no_new_privileges": true,
+        "root_mount_readonly": true,
+        "nonroot": true,
+        "network_interfaces": [
+          "lo",
+          "tunl0",
+          "gre0",
+          "gretap0",
+          "erspan0",
+          "ip_vti0",
+          "ip6_vti0",
+          "sit0",
+          "ip6tnl0",
+          "ip6gre0"
+        ],
+        "root_readonly": true,
+        "docker_socket_absent": true
+      },
+      "image_id": "sha256:3e55bb9b37a40cba58c5cc18a21d10b9e648897f134e8e6303aceec66e9c2bce"
+    }
+  ]
+}
